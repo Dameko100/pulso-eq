@@ -106,7 +106,7 @@ final class Audio: ObservableObject {
             defer { if ok { u.stopAccessingSecurityScopedResource() } }
             let dest = Self.docs.appendingPathComponent(u.lastPathComponent)
             try? FileManager.default.removeItem(at: dest)
-            do { try FileManager.default.copyItem(at: u, to: dest) } catch { error = "No se pudo importar \(u.lastPathComponent)" }
+            do { try FileManager.default.copyItem(at: u, to: dest) } catch { self.error = "No se pudo importar \(u.lastPathComponent)" }
         }
         loadLibrary()
     }
