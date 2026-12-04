@@ -1,0 +1,28 @@
+# XcodeGen spec (the .xcodeproj is generated in CI, never committed). Built by .github/workflows/ios.yml.
+name: Pulso
+options:
+  deploymentTarget: { iOS: "17.0" }
+targets:
+  Pulso:
+    type: application
+    platform: iOS
+    sources: [Pulso]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.pulso.eq
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+    info:
+      path: Pulso/Info.plist
+      properties:
+        CFBundleDisplayName: Pulso
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [audio] # sigue sonando con la pantalla bloqueada
+        UIFileSharingEnabled: true # carpeta "Pulso" visible en la app Archivos
+        LSSupportsOpeningDocumentsInPlace: true

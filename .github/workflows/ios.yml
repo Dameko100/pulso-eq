@@ -1,0 +1,23 @@
+# Builds the iPhone app on a GitHub Mac (no Mac needed locally). Runs on pushes that touch ios/ or by hand.
+# Result: Pulso-ios artifact with an UNSIGNED Pulso.ipa; Sideloadly/Impactor signs it with your Apple ID while installing.
+name: ios
+on:
+  workflow_dispatch:
+  push:
+    paths: [ios/**, .github/workflows/ios.yml]
+jobs:
+  build:
+    # ponytail: Intel Mac because GitHub's arm64 Macs ran out of capacity before (Limited Sniper, 2026-11-17)
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && cd ios && xcodegen
+      - run: >
+          xcodebuild -project ios/Pulso.xcodeproj -scheme Pulso -configuration Release
+          -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Pulso.app Payload/
+          zip -qry Pulso.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: Pulso-ios, path: Pulso.ipa }

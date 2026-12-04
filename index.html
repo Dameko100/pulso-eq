@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pulso EQ</title>
+<style>
+:root{--bg:#07080f;--card:rgba(255,255,255,.035);--line:rgba(255,255,255,.08);--txt:#e9ecff;--dim:#8b90b5;
+  --a1:#7c5cff;--a2:#00e0ff;--a3:#ff4fd8;--grad:linear-gradient(90deg,var(--a1),var(--a2) 55%,var(--a3))}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 15% -10%,#1c1550 0,transparent 60%),
+  radial-gradient(900px 500px at 110% 10%,#06324a 0,transparent 55%),var(--bg);
+  color:var(--txt);font:14px/1.4 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;user-select:none}
+main{max-width:1120px;margin:0 auto;padding:22px 26px 30px;display:grid;gap:18px}
+header{display:flex;align-items:center;gap:16px}
+.logo{font-weight:800;font-size:26px;letter-spacing:.18em;background:var(--grad);-webkit-background-clip:text;color:transparent}
+.logo small{font-size:12px;letter-spacing:.3em;color:var(--dim);-webkit-text-fill-color:var(--dim);margin-left:6px}
+.pill{margin-left:auto;padding:6px 12px;border-radius:99px;border:1px solid var(--line);color:var(--dim);font-size:12px}
+.pill.ok{color:#5dffb0;border-color:#5dffb055}.pill.bad{color:#ff8a8a;border-color:#ff8a8a55}
+.power{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--dim);
+  font-size:20px;cursor:pointer;transition:.2s}
+.power[aria-pressed=true]{color:#fff;background:var(--grad);box-shadow:0 0 24px #7c5cff88;border-color:transparent}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;backdrop-filter:blur(8px)}
+.banner{border-color:#ffb34766;background:#ffb3470d}.banner h3{margin:0 0 6px;color:#ffcf87}
+.banner ol{margin:6px 0 0;padding-left:20px;color:#d8dbf5}.banner a{color:var(--a2)}
+#graph{width:100%;height:270px;display:block;cursor:ns-resize;touch-action:none}
+.bands{display:grid;grid-template-columns:repeat(10,1fr);margin-top:8px}
+.band{display:flex;flex-direction:column;align-items:center;gap:6px}
+.fader{position:relative;width:34px;height:150px}
+.fader input{position:absolute;left:50%;top:50%;width:150px;margin:0;transform:translate(-50%,-50%) rotate(-90deg)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:6px;background:rgba(255,255,255,.08);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;
+  box-shadow:0 0 0 4px #7c5cff55,0 0 16px #00e0ff99;cursor:pointer}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px #00e0ff,0 0 16px #00e0ff}
+.band b{font-size:12px;font-variant-numeric:tabular-nums}.band span{font-size:11px;color:var(--dim)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+h2{margin:0 0 12px;font-size:12px;letter-spacing:.2em;color:var(--dim);font-weight:600;text-transform:uppercase;display:flex;gap:10px;align-items:center}
+.chip{padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer;font:inherit;display:inline-flex;gap:8px;align-items:center}
+.chip:hover{border-color:#ffffff33}.chip.on{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 0 18px #7c5cff55}
+.chip .x{opacity:.6;font-size:15px;line-height:1}.chip .x:hover{opacity:1}
+.save{margin-left:auto;display:flex;gap:6px}
+.save input{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:99px;color:var(--txt);padding:8px 14px;font:inherit;width:170px}
+.fx{display:grid;grid-template-columns:repeat(4,1fr) 1.2fr;gap:14px;align-items:center}
+.knob{display:flex;flex-direction:column;align-items:center;gap:4px;outline:none;cursor:ns-resize;border-radius:16px;padding:6px}
+.knob:focus-visible{box-shadow:0 0 0 2px var(--a2)}
+.knob svg{width:110px;height:110px}.knob .v{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.knob .n{font-size:12px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase}
+.clip{display:grid;gap:10px;justify-items:start}
+.switch{display:flex;gap:10px;align-items:center;cursor:pointer}
+.switch input{width:42px;height:24px;-webkit-appearance:none;appearance:none;border-radius:99px;background:rgba(255,255,255,.12);position:relative;cursor:pointer;transition:.2s;margin:0}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.switch input:checked{background:var(--grad)}.switch input:checked::after{left:21px}
+.meter{font-size:12px;color:var(--dim);text-transform:none;letter-spacing:normal}.meter b{color:var(--txt);font-variant-numeric:tabular-nums}
+.off main>.card:not(.banner){opacity:.45;filter:saturate(.3)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo">PULSO<small>3D EQ</small></div>
+    <span class="pill" id="status">Conectando…</span>
+    <button class="power" id="power" aria-pressed="true" title="Encender / apagar el ecualizador" aria-label="Encender o apagar el ecualizador"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button>
+  </header>
+
+  <section class="card banner" id="banner" hidden>
+    <h3>Falta el motor de audio</h3>
+    Pulso usa <b>Equalizer APO</b> (gratis y de código abierto) para llegar al sonido de todo Windows: Spotify, juegos, YouTube, Discord…
+    <ol>
+      <li>Descárgalo de <a href="https://sourceforge.net/projects/equalizerapo/" target="_blank" rel="noopener">sourceforge.net/projects/equalizerapo</a> e instálalo.</li>
+      <li>En la ventana “Configurator” marca tus altavoces y tus auriculares.</li>
+      <li>Reinicia la PC y vuelve a abrir Pulso. Tus ajustes ya estarán guardados.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>Respuesta en frecuencia <span id="pre" class="meter"></span></h2>
+    <canvas id="graph" aria-label="Curva del ecualizador. Arrastra los puntos para ajustar cada banda."></canvas>
+    <div class="bands" id="bands"></div>
+  </section>
+
+  <section class="card">
+    <h2>Presets</h2>
+    <div class="row" id="presets">
+      <div class="save"><input id="pname" maxlength="40" placeholder="Nombre de tu preset" aria-label="Nombre del preset">
+        <button class="chip" id="psave">Guardar</button></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Efectos</h2>
+    <div class="fx">
+      <div id="k-bass"></div><div id="k-treble"></div><div id="k-width"></div><div id="k-gain"></div>
+      <div class="clip">
+        <label class="switch"><input type="checkbox" id="anti"> Anti-saturación</label>
+        <div class="meter">Baja el volumen lo justo para que los realces nunca distorsionen.</div>
+        <div class="meter">Preamp aplicado: <b id="preval">0.0 dB</b></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const FREQS=[31,62,125,250,500,1000,2000,4000,8000,16000], NAMES=['31','62','125','250','500','1k','2k','4k','8k','16k'];
+const P=(bands,bass=0,treble=0,width=1)=>({bands,bass,treble,width});
+const PRESETS={
+  'Plano':P([0,0,0,0,0,0,0,0,0,0]),
+  'Bajos potentes':P([6,5,3,1,0,0,0,0,0,0],3),
+  'Voces':P([-2,-1,0,2,3,3,2,1,0,-1]),
+  'Rock':P([4,3,1,-1,-2,-1,1,3,4,4]),
+  'Electrónica':P([5,4,1,0,-2,0,1,2,4,5],2,1,1.2),
+  'Hip-hop':P([5,4,2,1,-1,-1,1,0,1,2],2),
+  'Cine':P([4,3,1,0,-1,1,2,3,2,1],2,0,1.4),
+  'Gaming':P([1,1,0,-1,0,2,4,5,3,1],0,1,1.5),
+  'Podcast':P([-4,-3,-1,1,3,3,2,1,0,-2]),
+  'Clásica':P([3,2,1,0,0,0,-1,0,2,3],0,1,1.1),
+  'Noche':P([-3,-2,-1,0,1,1,1,0,-1,-2],-2,-1,0.9),
+};
+let S=null;
+
+// ---- matemática del sonido: cuánto sube/baja cada filtro en cada frecuencia (biquad RBJ, igual que Equalizer APO)
+const FS=48000;
+function biquad(type,f0,g,Q){
+  const A=10**(g/40),w=2*Math.PI*f0/FS,c=Math.cos(w),al=Math.sin(w)/(2*Q),sq=2*Math.sqrt(A)*al;let b0,b1,b2,a0,a1,a2;
+  if(type==='pk'){b0=1+al*A;b1=-2*c;b2=1-al*A;a0=1+al/A;a1=-2*c;a2=1-al/A}
+  else if(type==='ls'){b0=A*((A+1)-(A-1)*c+sq);b1=2*A*((A-1)-(A+1)*c);b2=A*((A+1)-(A-1)*c-sq);a0=(A+1)+(A-1)*c+sq;a1=-2*((A-1)+(A+1)*c);a2=(A+1)+(A-1)*c-sq}
+  else{b0=A*((A+1)+(A-1)*c+sq);b1=-2*A*((A-1)+(A+1)*c);b2=A*((A+1)+(A-1)*c-sq);a0=(A+1)-(A-1)*c+sq;a1=2*((A-1)-(A+1)*c);a2=(A+1)-(A-1)*c-sq}
+  return f=>{const p=2*Math.PI*f/FS,c1=Math.cos(p),c2=Math.cos(2*p),s1=Math.sin(p),s2=Math.sin(2*p);
+    const nr=b0+b1*c1+b2*c2,ni=-(b1*s1+b2*s2),dr=a0+a1*c1+a2*c2,di=-(a1*s1+a2*s2);return 10*Math.log10((nr*nr+ni*ni)/(dr*dr+di*di))};
+}
+function response(){
+  const fs=[];if(S.bass)fs.push(biquad('ls',105,S.bass,.71));if(S.treble)fs.push(biquad('hs',6000,S.treble,.71));
+  S.bands.forEach((g,i)=>g&&fs.push(biquad('pk',FREQS[i],g,1.41)));
+  return f=>fs.reduce((t,h)=>t+h(f),0);
+}
+const logX=(f,w)=>Math.log10(f/20)/3*w;
+function peakDb(){const r=response();let m=0;for(let i=0;i<=300;i++)m=Math.max(m,r(20*1000**(i/300)));
+  return m+Math.max(0,20*Math.log10(S.width))}
+
+// ---- dibujo de la curva
+const cv=document.getElementById('graph'),ctx=cv.getContext('2d'),RANGE=15;
+function draw(){
+  const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  const y=db=>H/2-db/RANGE*(H/2-14);ctx.clearRect(0,0,W,H);ctx.font='11px Segoe UI';ctx.lineWidth=1;
+  [20,50,100,200,500,1000,2000,5000,10000,20000].forEach(f=>{const x=logX(f,W);ctx.strokeStyle='rgba(255,255,255,.06)';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();
+    ctx.fillStyle='#5b6086';ctx.fillText(f>=1000?f/1000+'k':f,Math.min(x+4,W-24),H-4)});
+  [-12,-6,0,6,12].forEach(d=>{ctx.strokeStyle=d?'rgba(255,255,255,.06)':'rgba(255,255,255,.18)';ctx.beginPath();ctx.moveTo(0,y(d));ctx.lineTo(W,y(d));ctx.stroke();
+    ctx.fillStyle='#5b6086';ctx.fillText((d>0?'+':'')+d+' dB',4,y(d)-4)});
+  const r=response(),pts=[];for(let x=0;x<=W;x+=2)pts.push([x,y(r(20*1000**(x/W)))]);
+  const g=ctx.createLinearGradient(0,0,W,0);g.addColorStop(0,'#7c5cff');g.addColorStop(.55,'#00e0ff');g.addColorStop(1,'#ff4fd8');
+  ctx.beginPath();ctx.moveTo(0,y(0));pts.forEach(p=>ctx.lineTo(...p));ctx.lineTo(W,y(0));ctx.closePath();
+  const fill=ctx.createLinearGradient(0,0,0,H);fill.addColorStop(0,'rgba(124,92,255,.35)');fill.addColorStop(.5,'rgba(0,224,255,.05)');fill.addColorStop(1,'rgba(255,79,216,.25)');
+  ctx.fillStyle=fill;ctx.fill();
+  ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.strokeStyle=g;ctx.lineWidth=3;ctx.shadowColor='#00e0ff';ctx.shadowBlur=14;ctx.stroke();ctx.shadowBlur=0;
+  FREQS.forEach((f,i)=>{const x=logX(f,W),yy=y(r(f));ctx.beginPath();ctx.arc(x,yy,7,0,7);ctx.fillStyle='#fff';ctx.fill();
+    ctx.lineWidth=3;ctx.strokeStyle=i===drag?'#00e0ff':'#7c5cff';ctx.stroke()});
+}
+let drag=-1;
+cv.addEventListener('pointerdown',e=>{const W=cv.clientWidth;let best=-1,d=40;
+  FREQS.forEach((f,i)=>{const dx=Math.abs(logX(f,W)-e.offsetX);if(dx<d){d=dx;best=i}});
+  if(best<0)return;drag=best;cv.setPointerCapture(e.pointerId);moveDrag(e)});
+cv.addEventListener('pointermove',e=>drag>=0&&moveDrag(e));
+cv.addEventListener('pointerup',()=>{drag=-1;draw()});
+function moveDrag(e){const H=cv.clientHeight,db=(H/2-e.offsetY)/(H/2-14)*RANGE;
+  S.bands[drag]=Math.round(Math.max(-12,Math.min(12,db))*2)/2;changed(true)}
+
+// ---- faders de las 10 bandas
+const bandsEl=document.getElementById('bands');
+const faders=FREQS.map((f,i)=>{const d=document.createElement('div');d.className='band';
+  d.innerHTML=`<b>0</b><div class="fader"><input type="range" min="-12" max="12" step="0.5" aria-label="Banda ${NAMES[i]} Hz"></div><span>${NAMES[i]}</span>`;
+  const inp=d.querySelector('input');inp.oninput=()=>{S.bands[i]=+inp.value;changed(true)};
+  inp.ondblclick=()=>{S.bands[i]=0;changed(true)};bandsEl.append(d);return{inp,label:d.querySelector('b')}});
+
+// ---- perillas (knobs): arrastrar arriba/abajo, rueda del ratón, flechas del teclado, doble clic = reset
+function knob(id,name,key,min,max,def,fmt){
+  const el=document.getElementById(id);el.className='knob';el.tabIndex=0;el.setAttribute('role','slider');el.setAttribute('aria-label',name);
+  el.setAttribute('aria-valuemin',min);el.setAttribute('aria-valuemax',max);
+  el.innerHTML=`<svg viewBox="0 0 110 110"><defs><linearGradient id="g${id}" x1="0" x2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset=".6" stop-color="#00e0ff"/><stop offset="1" stop-color="#ff4fd8"/></linearGradient></defs>
+    <circle cx="55" cy="55" r="44" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="8" stroke-dasharray="207 300" transform="rotate(135 55 55)" stroke-linecap="round"/>
+    <circle class="arc" cx="55" cy="55" r="44" fill="none" stroke="url(#g${id})" stroke-width="8" stroke-dasharray="0 300" transform="rotate(135 55 55)" stroke-linecap="round" style="filter:drop-shadow(0 0 6px #00e0ff88)"/>
+    <circle cx="55" cy="55" r="30" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.08)"/><line class="tick" x1="55" y1="55" x2="55" y2="31" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+    <div class="v"></div><div class="n">${name}</div>`;
+  const step=(max-min)/48,set=v=>{S[key]=Math.round(Math.max(min,Math.min(max,v))/step)*step;changed()};
+  let y0=null,v0;el.onpointerdown=e=>{y0=e.clientY;v0=S[key];el.setPointerCapture(e.pointerId);el.focus()};
+  el.onpointermove=e=>y0!==null&&set(v0+(y0-e.clientY)/160*(max-min));el.onpointerup=()=>y0=null;
+  el.onwheel=e=>{e.preventDefault();set(S[key]-Math.sign(e.deltaY)*step)};el.ondblclick=()=>set(def);
+  el.onkeydown=e=>{const k={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(k){e.preventDefault();set(S[key]+k*step)}};
+  return()=>{const t=(S[key]-min)/(max-min);el.querySelector('.arc').setAttribute('stroke-dasharray',`${207*t} 300`);
+    el.querySelector('.tick').setAttribute('transform',`rotate(${-135+270*t} 55 55)`);
+    el.querySelector('.v').textContent=fmt(S[key]);el.setAttribute('aria-valuenow',S[key]);el.setAttribute('aria-valuetext',fmt(S[key]))};
+}
+const dB=v=>(v>0?'+':'')+v.toFixed(1)+' dB';
+const knobs=[knob('k-bass','Bajos','bass',-12,12,0,dB),knob('k-treble','Claridad','treble',-12,12,0,dB),
+  knob('k-width','Espacio 3D','width',0,2,1,v=>Math.round(v*100)+'%'),knob('k-gain','Ganancia','gain',-12,12,0,dB)];
+
+// ---- presets
+const presetsEl=document.getElementById('presets'),saveBox=presetsEl.querySelector('.save');
+function renderPresets(){
+  presetsEl.querySelectorAll('.chip:not(#psave)').forEach(c=>c.remove());
+  const add=(name,p,custom)=>{const b=document.createElement('button');b.className='chip'+(S.preset===name?' on':'');b.textContent=name;
+    b.onclick=()=>{Object.assign(S,structuredClone(p),{preset:name});changed()};
+    if(custom){const x=document.createElement('span');x.className='x';x.textContent='×';x.title='Borrar preset';x.setAttribute('aria-label','Borrar '+name);
+      x.onclick=e=>{e.stopPropagation();delete S.custom[name];if(S.preset===name)S.preset='Personal';changed()};b.append(x)}
+    presetsEl.insertBefore(b,saveBox)};
+  Object.entries(PRESETS).forEach(([n,p])=>add(n,p));Object.entries(S.custom).forEach(([n,p])=>add(n,p,true));
+}
+document.getElementById('psave').onclick=()=>{const inp=document.getElementById('pname'),n=inp.value.trim();if(!n)return inp.focus();
+  S.custom[n]={bands:[...S.bands],bass:S.bass,treble:S.treble,width:S.width};S.preset=n;inp.value='';changed()};
+document.getElementById('pname').onkeydown=e=>e.key==='Enter'&&document.getElementById('psave').click();
+
+// ---- encendido + anti-saturación
+const power=document.getElementById('power'),anti=document.getElementById('anti');
+power.onclick=()=>{S.on=!S.on;changed()};anti.onchange=()=>{S.antiClip=anti.checked;changed()};
+
+// ---- pintar todo + mandar al motor
+function render(){
+  draw();S.bands.forEach((g,i)=>{if(document.activeElement!==faders[i].inp)faders[i].inp.value=g;faders[i].label.textContent=(g>0?'+':'')+g});
+  knobs.forEach(k=>k());renderPresets();power.setAttribute('aria-pressed',S.on);document.body.classList.toggle('off',!S.on);anti.checked=S.antiClip;
+  S.peak=Math.round(peakDb()*100)/100;const pre=S.gain-(S.antiClip?S.peak:0);
+  document.getElementById('preval').textContent=dB(pre);document.getElementById('pre').textContent=`· pico ${dB(S.peak)}`;
+}
+let timer;
+function changed(manual){if(manual)S.preset='Personal';render();clearTimeout(timer);timer=setTimeout(send,120)}
+function showApo(a){const st=document.getElementById('status');document.getElementById('banner').hidden=a.installed;
+  st.className='pill '+(a.ok?'ok':'bad');st.textContent=a.ok?(S.on?'● Activo en todo Windows':'● En pausa'):(a.installed?'⚠ '+a.error:'⚠ Sin motor de audio')}
+async function send(){try{const r=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)});
+  showApo((await r.json()).apo)}catch{showApo({installed:true,ok:false,error:'Pulso está cerrado: vuelve a abrirlo'})}}
+addEventListener('resize',draw);
+fetch('/api/state').then(r=>r.json()).then(d=>{S=d.state;render();showApo(d.apo)});
+</script>
+</body>
+</html>

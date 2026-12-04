@@ -1,0 +1,5 @@
+__pycache__/
+estado.json
+ios/Pulso.xcodeproj/
+ios/Pulso/Info.plist
+build/
