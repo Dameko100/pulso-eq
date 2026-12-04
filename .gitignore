@@ -3,3 +3,4 @@ estado.json
 ios/Pulso.xcodeproj/
 ios/Pulso/Info.plist
 build/
+dist/
