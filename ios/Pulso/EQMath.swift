@@ -1,10 +1,24 @@
 import SwiftUI
 
+enum ReverbStyle: String, Codable, CaseIterable {
+    case smallRoom, mediumHall, largeHall, plate
+
+    var title: String {
+        switch self {
+        case .smallRoom: return "Sala pequeña"
+        case .mediumHall: return "Auditorio mediano"
+        case .largeHall: return "Auditorio grande"
+        case .plate: return "Placa"
+        }
+    }
+}
+
 struct Preset: Codable, Equatable {
     var bands: [Float]
     var bass: Float = 0
     var treble: Float = 0
-    var space: Float = 0 // 0...100 % de "Ambiente 3D"
+    var space: Float = 0 // Intensidad de reverb (0...100).
+    var reverbStyle: ReverbStyle? // Los presets anteriores usan el auditorio mediano.
 }
 
 struct Settings: Codable, Equatable {
@@ -13,6 +27,7 @@ struct Settings: Codable, Equatable {
     var bass: Float = 0
     var treble: Float = 0
     var space: Float = 0
+    var reverbStyle: ReverbStyle?
     var gain: Float = 0
     var antiClip = true
     var preset = "Plano"

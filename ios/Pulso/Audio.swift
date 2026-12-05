@@ -3,7 +3,7 @@ import Combine
 import MediaPlayer
 
 /// El motor: reproduce tus canciones y las pasa por el ecualizador.
-/// Cadena: reproductor → mezclador (convierte formatos) → EQ de 12 filtros → Ambiente 3D (reverb) → salida.
+/// Cadena: reproductor → mezclador (convierte formatos) → EQ de 12 filtros → reverb → salida.
 final class Audio: ObservableObject {
     @Published var s = Settings() { didSet { apply(); save() } }
     @Published var tracks: [URL] = []
@@ -22,6 +22,7 @@ final class Audio: ObservableObject {
     private let input = AVAudioMixerNode()
     private let eq = AVAudioUnitEQ(numberOfBands: 12)
     private let reverb = AVAudioUnitReverb()
+    private var loadedReverbStyle: ReverbStyle?
     private var file: AVAudioFile?
     private var startFrame: AVAudioFramePosition = 0
     private var token = 0 // cada canción/salto nuevo invalida los avisos de "terminó" de la anterior
@@ -38,7 +39,6 @@ final class Audio: ObservableObject {
             b.bandwidth = 1 // 1 octava ≈ Q 1.41
             b.bypass = false
         }
-        reverb.loadFactoryPreset(.mediumHall)
         engine.connect(player, to: input, format: nil)
         engine.connect(input, to: eq, format: nil)
         engine.connect(eq, to: reverb, format: nil)
@@ -58,6 +58,7 @@ final class Audio: ObservableObject {
     func usePreset(_ name: String, _ p: Preset) {
         var t = s
         t.bands = p.bands; t.bass = p.bass; t.treble = p.treble; t.space = p.space; t.preset = name
+        t.reverbStyle = p.reverbStyle
         s = t
     }
 
@@ -65,7 +66,8 @@ final class Audio: ObservableObject {
         let n = String(raw.trimmingCharacters(in: .whitespaces).prefix(40))
         guard !n.isEmpty else { return }
         var t = s
-        t.custom[n] = Preset(bands: s.bands, bass: s.bass, treble: s.treble, space: s.space)
+        t.custom[n] = Preset(bands: s.bands, bass: s.bass, treble: s.treble, space: s.space,
+                             reverbStyle: s.reverbStyle)
         t.preset = n
         s = t
     }
@@ -82,7 +84,19 @@ final class Audio: ObservableObject {
     private func apply() {
         for (b, g) in zip(eq.bands, [s.bass] + s.bands + [s.treble]) { b.gain = g }
         eq.globalGain = preamp
-        reverb.wetDryMix = s.space * 0.6 // ponytail: tope 60 %, más suena a catedral
+        let style = s.reverbStyle ?? .mediumHall
+        if loadedReverbStyle != style {
+            let factoryPreset: AVAudioUnitReverbPreset
+            switch style {
+            case .smallRoom: factoryPreset = .smallRoom
+            case .mediumHall: factoryPreset = .mediumHall
+            case .largeHall: factoryPreset = .largeHall
+            case .plate: factoryPreset = .plate
+            }
+            reverb.loadFactoryPreset(factoryPreset)
+            loadedReverbStyle = style
+        }
+        reverb.wetDryMix = s.space * 0.6
         eq.bypass = !s.on
         reverb.bypass = !s.on || s.space == 0
     }

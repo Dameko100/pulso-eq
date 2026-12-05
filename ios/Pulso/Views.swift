@@ -53,6 +53,7 @@ struct ContentView: View {
                     }.card()
                     VStack(spacing: 12) { SectionTitle(text: "Presets"); PresetBar() }.card()
                     effects.card()
+                    reverbControls.card()
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 130)
@@ -96,7 +97,6 @@ struct ContentView: View {
             HStack(spacing: 4) {
                 Knob(name: "Bajos", value: a.s.bass, range: -12...12, step: 0.5, fmt: dB) { v in a.edit { $0.bass = v } }
                 Knob(name: "Claridad", value: a.s.treble, range: -12...12, step: 0.5, fmt: dB) { v in a.edit { $0.treble = v } }
-                Knob(name: "Ambiente 3D", value: a.s.space, range: 0...100, step: 1, fmt: { "\(Int($0))%" }) { v in a.edit { $0.space = v } }
                 Knob(name: "Ganancia", value: a.s.gain, range: -12...12, step: 0.5, fmt: dB) { v in a.s.gain = v }
             }
             Toggle(isOn: $a.s.antiClip) {
@@ -106,6 +106,39 @@ struct ContentView: View {
                 }
             }
             .tint(Theme.cyan)
+        }
+    }
+
+    var reverbControls: some View {
+        VStack(spacing: 10) {
+            SectionTitle(text: "Reverb")
+            HStack {
+                Text("Ambiente")
+                Spacer()
+                Picker("Ambiente de reverb", selection: Binding(
+                    get: { a.s.reverbStyle ?? .mediumHall },
+                    set: { style in a.edit { $0.reverbStyle = style } }
+                )) {
+                    ForEach(ReverbStyle.allCases, id: \.self) { style in
+                        Text(style.title).tag(style)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .tint(Theme.cyan)
+            }
+            HStack {
+                Text("Intensidad")
+                Spacer()
+                Text("\(Int(a.s.space)) %").monospacedDigit().foregroundStyle(.secondary)
+            }
+            Slider(value: Binding(
+                get: { a.s.space },
+                set: { value in a.edit { $0.space = value } }
+            ), in: 0...100, step: 1)
+            .tint(Theme.cyan)
+            .accessibilityLabel("Intensidad de reverb")
+            .accessibilityValue("\(Int(a.s.space)) por ciento")
         }
     }
 }
